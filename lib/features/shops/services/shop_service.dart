@@ -710,6 +710,12 @@ class ShopService {
   Future<void> deleteShop(String slug) async {
     final shopRef = _firestore.collection('shops').doc(slug);
 
+    // Deactivate the shop before deleting anything. Signed-in phones watch
+    // `shops/{shopId}.is_active` and sign out with the "shop deactivated"
+    // message, instead of reacting to their user doc being deleted first
+    // (which shows an "another device" / "account disabled" message).
+    await shopRef.update({'is_active': false});
+
     final users = await shopRef.collection('users').get();
     for (final user in users.docs) {
       await _deleteCollectionInBatches(user.reference.collection('sessions'));
