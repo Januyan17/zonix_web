@@ -5,9 +5,11 @@ class ShopListEntry {
     required this.slug,
     required this.indexedName,
     required this.shop,
+    this.deleted = false,
   });
 
   final String slug;
   final String indexedName;
   final Shop? shop;
+  final bool deleted;
 }

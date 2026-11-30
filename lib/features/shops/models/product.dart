@@ -18,6 +18,7 @@ class Product {
     this.imageUrl,
     this.isDeleted = false,
     this.createdAt,
+    this.hasCount = false,
   });
 
   final String id;
@@ -31,6 +32,12 @@ class Product {
   final String? imageUrl;
   final bool isDeleted;
   final String? createdAt;
+
+  /// Whether the doc carries the mobile app's canonical `count` field. When
+  /// it doesn't, [stock] (if any) came from a legacy alias, and a stock edit
+  /// must write `count` as an absolute value: incrementing a missing field
+  /// would store just the delta.
+  final bool hasCount;
 
   static String? _pickString(Map<String, dynamic> map, List<String> keys) {
     for (final key in keys) {
@@ -66,8 +73,14 @@ class Product {
       category: _pickString(map, ['category', 'category_name', 'type']),
       sku: _pickString(map, ['sku', 'code', 'product_code']),
       price: _pickDouble(map, ['price', 'selling_price', 'unit_price']),
-      cost: _pickDouble(map, ['cost', 'unit_cost', 'cost_price']),
-      stock: _pickInt(map, ['stock', 'quantity', 'stock_quantity', 'qty']),
+      cost: _pickDouble(map, ['cost_price', 'cost', 'unit_cost']),
+      stock: _pickInt(map, [
+        'count',
+        'stock',
+        'quantity',
+        'stock_quantity',
+        'qty',
+      ]),
       imageUrl: _pickString(map, [
         'image_url',
         'imageUrl',
@@ -76,12 +89,14 @@ class Product {
       ]),
       isDeleted: map['is_deleted'] == true,
       createdAt: _pickString(map, ['created_at']),
+      hasCount: map['count'] is num,
     );
   }
 
-  /// Canonical field names used when this admin portal itself creates or
-  /// edits a product, matching the snake_case convention the rest of this
-  /// schema (staff_limit, unit_cost, image_url, ...) already uses.
+  /// Canonical field names used when this admin portal itself creates a
+  /// product. The Zonix mobile app owns this schema: stock is `count` and
+  /// cost is `cost_price`. Sync fields (`updated_at`, `_synced_at`, ...) are
+  /// added by the write itself, see product_writes.dart.
   Map<String, dynamic> toMap() {
     return {
       'id': id,
@@ -90,8 +105,8 @@ class Product {
       'category': category,
       'sku': sku,
       'price': price,
-      'cost': cost,
-      'stock': stock,
+      'cost_price': cost,
+      'count': stock,
       'image_url': imageUrl,
       'is_deleted': isDeleted,
       'created_at': createdAt,

@@ -10,6 +10,7 @@ import 'package:zonixweb/features/shops/screens/create_shop_screen.dart';
 import 'package:zonixweb/features/shops/screens/shop_detail_screen.dart';
 import 'package:zonixweb/features/shops/services/shop_directory.dart';
 import 'package:zonixweb/features/shops/services/shop_service.dart';
+import 'package:zonixweb/features/shops/widgets/deleted_shops_notice.dart';
 import 'package:zonixweb/features/shops/widgets/shop_list_summary.dart';
 import 'package:zonixweb/features/shops/widgets/shop_tile.dart';
 
@@ -96,8 +97,10 @@ class _ShopListScreenState extends State<ShopListScreen> {
                 slug: doc.id,
                 indexedName: doc.data()['name'] as String? ?? doc.id,
                 shop: _directory.shop(doc.id),
+                deleted: _directory.isShopDeleted(doc.id),
               ),
           ];
+          final deletedEntries = entries.where((e) => e.deleted).toList();
 
           return PageContainer(
             child: LayoutBuilder(
@@ -127,6 +130,15 @@ class _ShopListScreenState extends State<ShopListScreen> {
                         loading: !allLoaded,
                       ),
                     ),
+                    if (deletedEntries.isNotEmpty)
+                      SliverToBoxAdapter(
+                        child: Padding(
+                          padding: const EdgeInsets.only(
+                            top: AppDimens.spacing20,
+                          ),
+                          child: DeletedShopsNotice(entries: deletedEntries),
+                        ),
+                      ),
                     SliverToBoxAdapter(
                       child: Padding(
                         padding: const EdgeInsets.fromLTRB(

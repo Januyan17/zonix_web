@@ -10,6 +10,7 @@ import 'package:zonixweb/features/shops/models/shop_trial.dart';
 import 'package:zonixweb/features/shops/models/shop_user.dart';
 import 'package:zonixweb/features/shops/models/user_session.dart';
 import 'package:zonixweb/features/shops/services/trial_defaults_service.dart';
+import 'package:zonixweb/features/shops/utils/product_writes.dart';
 import 'package:zonixweb/features/shops/utils/shop_activity_aggregate.dart';
 
 class ShopCodeTakenException implements Exception {
@@ -140,21 +141,26 @@ class ShopService {
   String newProductId(String slug) =>
       _firestore.collection('shops').doc(slug).collection('products').doc().id;
 
+  DocumentReference<Map<String, dynamic>> _productRef(String slug, String id) =>
+      _firestore.collection('shops').doc(slug).collection('products').doc(id);
+
   /// Creates a product in the shop's catalog. [id] is pre-allocated by the
   /// caller (rather than using .add()) so the same id can be used to name
   /// the uploaded image in Supabase Storage before this write happens.
+  /// Fields follow the mobile app's schema; see product_writes.dart.
   Future<void> addProduct({
     required String slug,
     required String id,
     required String name,
     String? description,
-    String? category,
+    required String category,
     String? sku,
-    double? price,
+    required double price,
     double? cost,
     int? stock,
     String? imageUrl,
   }) async {
+    final now = DateTime.now();
     final product = Product(
       id: id,
       name: name,
@@ -166,52 +172,51 @@ class ShopService {
       stock: stock,
       imageUrl: imageUrl,
       isDeleted: false,
-      createdAt: DateTime.now().toUtc().toIso8601String(),
+      createdAt: now.toIso8601String(),
     );
-    await _firestore
-        .collection('shops')
-        .doc(slug)
-        .collection('products')
-        .doc(id)
-        .set(product.toMap());
+    await _productRef(slug, id).set(newProductPayload(product, now));
   }
 
+  /// Saves an edit, including an image change. Stock is written relative
+  /// to [previousStock] (what the edit dialog showed when it opened) so
+  /// sales a till records meanwhile aren't overwritten; [hadCount] is
+  /// [Product.hasCount] of that same snapshot. See [stockWriteFor].
   Future<void> updateProduct({
     required String slug,
     required String id,
     required String name,
     String? description,
-    String? category,
+    required String category,
     String? sku,
-    double? price,
+    required double price,
     double? cost,
+    required int? previousStock,
+    required bool hadCount,
     int? stock,
     String? imageUrl,
   }) async {
-    await _firestore
-        .collection('shops')
-        .doc(slug)
-        .collection('products')
-        .doc(id)
-        .update({
-          'name': name,
-          'description': description,
-          'category': category,
-          'sku': sku,
-          'price': price,
-          'cost': cost,
-          'stock': stock,
-          'image_url': imageUrl,
-        });
+    await _productRef(slug, id).update(
+      productUpdatePayload(
+        name: name,
+        description: description,
+        category: category,
+        sku: sku,
+        price: price,
+        cost: cost,
+        imageUrl: imageUrl,
+        previousStock: previousStock,
+        newStock: stock,
+        hadCount: hadCount,
+        now: DateTime.now(),
+      ),
+    );
   }
 
+  /// Soft-deletes a product: tills need the doc to sync the removal, so it
+  /// is flagged rather than removed. Its image stays in storage (the doc
+  /// still points at it) and is removed with the shop, see [deleteShop].
   Future<void> deleteProduct({required String slug, required String id}) async {
-    await _firestore
-        .collection('shops')
-        .doc(slug)
-        .collection('products')
-        .doc(id)
-        .delete();
+    await _productRef(slug, id).update(productDeletePayload(DateTime.now()));
   }
 
   Future<void> setShopActive(String slug, bool isActive) async {

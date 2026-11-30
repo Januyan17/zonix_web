@@ -30,6 +30,7 @@ class ShopDirectory extends ChangeNotifier {
 
   List<QueryDocumentSnapshot<Map<String, dynamic>>>? _indexDocs;
   final Map<String, Shop?> _shops = {};
+  final Set<String> _deleted = {};
   String? _error;
   int _indexRevision = 0;
   final List<Completer<void>> _indexWaiters = [];
@@ -54,6 +55,8 @@ class ShopDirectory extends ChangeNotifier {
   /// The parsed `shops/{slug}` document, or null if missing, malformed or
   /// not loaded yet (see [isShopLoaded]).
   Shop? shop(String slug) => _shops[slug];
+
+  bool isShopDeleted(String slug) => _deleted.contains(slug);
 
   /// Every successfully parsed shop, in no particular order.
   Iterable<Shop> get shops => _shops.values.whereType<Shop>();
@@ -137,6 +140,7 @@ class ShopDirectory extends ChangeNotifier {
       if (!slugs.contains(slug)) {
         _shopSubs.remove(slug)?.cancel();
         _shops.remove(slug);
+        _deleted.remove(slug);
       }
     }
     for (final slug in slugs) {
@@ -157,6 +161,11 @@ class ShopDirectory extends ChangeNotifier {
                 }
               }
               _shops[slug] = shop;
+              if (doc.exists) {
+                _deleted.remove(slug);
+              } else {
+                _deleted.add(slug);
+              }
               notifyListeners();
             },
             // One unreadable shop (e.g. mid-deletion) mustn't break the rest.
@@ -185,6 +194,7 @@ class ShopDirectory extends ChangeNotifier {
     // Forget everything: the next subscriber may be a different admin
     // after a logout, and must not see the previous session's data.
     _shops.clear();
+    _deleted.clear();
     _indexDocs = null;
     _error = null;
     _indexRevision++;

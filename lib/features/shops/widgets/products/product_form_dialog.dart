@@ -10,9 +10,9 @@ class ProductFormResult {
   const ProductFormResult({
     required this.name,
     this.description,
-    this.category,
+    required this.category,
     this.sku,
-    this.price,
+    required this.price,
     this.cost,
     this.stock,
     this.newImageBytes,
@@ -21,9 +21,12 @@ class ProductFormResult {
 
   final String name;
   final String? description;
-  final String? category;
+
+  /// Category and price are required: the mobile app can't store a
+  /// product without them.
+  final String category;
   final String? sku;
-  final double? price;
+  final double price;
   final double? cost;
   final int? stock;
 
@@ -72,6 +75,23 @@ class _ProductFormDialogState extends State<ProductFormDialog> {
   bool _picking = false;
 
   bool get _isEdit => widget.product != null;
+
+  /// Name, category and price are what the mobile app needs to store a
+  /// product, so Save stays disabled until they're filled.
+  bool get _canSave =>
+      _nameController.text.trim().isNotEmpty &&
+      _categoryController.text.trim().isNotEmpty &&
+      double.tryParse(_priceController.text.trim()) != null;
+
+  void _onRequiredChanged() => setState(() {});
+
+  @override
+  void initState() {
+    super.initState();
+    for (final c in [_nameController, _categoryController, _priceController]) {
+      c.addListener(_onRequiredChanged);
+    }
+  }
 
   @override
   void dispose() {
@@ -193,6 +213,7 @@ class _ProductFormDialogState extends State<ProductFormDialog> {
                       labelText: 'Name',
                       prefixIcon: Icon(Icons.inventory_2_outlined),
                     ),
+                    autovalidateMode: AutovalidateMode.onUserInteraction,
                     validator: (v) =>
                         (v == null || v.trim().isEmpty) ? 'Required' : null,
                   ),
@@ -212,6 +233,10 @@ class _ProductFormDialogState extends State<ProductFormDialog> {
                           decoration: const InputDecoration(
                             labelText: 'Category',
                           ),
+                          autovalidateMode: AutovalidateMode.onUserInteraction,
+                          validator: (v) => (v == null || v.trim().isEmpty)
+                              ? 'Required'
+                              : null,
                         ),
                       ),
                       const SizedBox(width: 12),
@@ -233,8 +258,11 @@ class _ProductFormDialogState extends State<ProductFormDialog> {
                           keyboardType: const TextInputType.numberWithOptions(
                             decimal: true,
                           ),
+                          autovalidateMode: AutovalidateMode.onUserInteraction,
                           validator: (v) {
-                            if (v == null || v.trim().isEmpty) return null;
+                            if (v == null || v.trim().isEmpty) {
+                              return 'Required';
+                            }
                             return double.tryParse(v.trim()) == null
                                 ? 'Invalid'
                                 : null;
@@ -283,28 +311,34 @@ class _ProductFormDialogState extends State<ProductFormDialog> {
                       ),
                       const SizedBox(width: 8),
                       FilledButton.icon(
-                        onPressed: () {
-                          if (!_formKey.currentState!.validate()) return;
-                          String? text(TextEditingController c) =>
-                              c.text.trim().isEmpty ? null : c.text.trim();
-                          Navigator.of(context).pop(
-                            ProductFormResult(
-                              name: _nameController.text.trim(),
-                              description: text(_descriptionController),
-                              category: text(_categoryController),
-                              sku: text(_skuController),
-                              price: double.tryParse(
-                                _priceController.text.trim(),
-                              ),
-                              cost: double.tryParse(
-                                _costController.text.trim(),
-                              ),
-                              stock: int.tryParse(_stockController.text.trim()),
-                              newImageBytes: _pickedBytes,
-                              newImageExt: _pickedExt,
-                            ),
-                          );
-                        },
+                        onPressed: !_canSave
+                            ? null
+                            : () {
+                                if (!_formKey.currentState!.validate()) return;
+                                String? text(TextEditingController c) =>
+                                    c.text.trim().isEmpty
+                                    ? null
+                                    : c.text.trim();
+                                Navigator.of(context).pop(
+                                  ProductFormResult(
+                                    name: _nameController.text.trim(),
+                                    description: text(_descriptionController),
+                                    category: _categoryController.text.trim(),
+                                    sku: text(_skuController),
+                                    price: double.parse(
+                                      _priceController.text.trim(),
+                                    ),
+                                    cost: double.tryParse(
+                                      _costController.text.trim(),
+                                    ),
+                                    stock: int.tryParse(
+                                      _stockController.text.trim(),
+                                    ),
+                                    newImageBytes: _pickedBytes,
+                                    newImageExt: _pickedExt,
+                                  ),
+                                );
+                              },
                         icon: Icon(_isEdit ? Icons.check : Icons.add, size: 18),
                         label: Text(_isEdit ? 'Save' : 'Add product'),
                       ),
