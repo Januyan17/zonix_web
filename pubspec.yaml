@@ -23,6 +23,7 @@ dependencies:
   qr_flutter: ^4.1.0
   cloud_functions: ^6.5.1
   url_launcher: ^6.3.3
+  firebase_app_check: ^0.4.9
 
 dev_dependencies:
   flutter_test:
