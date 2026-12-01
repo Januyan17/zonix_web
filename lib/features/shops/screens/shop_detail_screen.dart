@@ -461,6 +461,21 @@ class _ShopDetailScreenState extends State<ShopDetailScreen> {
     if (mounted) setState(() => _showTransactions = false);
   }
 
+  /// The shop's existing spelling of [typed] when it differs only by case or
+  /// spaces ("kids" when "Kids" exists), so the app doesn't end up with the
+  /// same category twice. A new category is kept as typed.
+  String _matchExistingCategory(String typed) {
+    final key = typed.trim().toLowerCase();
+    if (key.isEmpty) return typed;
+    for (final product in _products) {
+      final existing = product.category;
+      if (existing != null && existing.trim().toLowerCase() == key) {
+        return existing;
+      }
+    }
+    return typed;
+  }
+
   Future<void> _addProduct() async {
     final result = await showDialog<ProductFormResult>(
       context: context,
@@ -485,7 +500,7 @@ class _ShopDetailScreenState extends State<ShopDetailScreen> {
           id: id,
           name: result.name,
           description: result.description,
-          category: result.category,
+          category: _matchExistingCategory(result.category),
           sku: result.sku,
           price: result.price,
           cost: result.cost,
@@ -521,10 +536,12 @@ class _ShopDetailScreenState extends State<ShopDetailScreen> {
           id: product.id,
           name: result.name,
           description: result.description,
-          category: result.category,
+          category: _matchExistingCategory(result.category),
           sku: result.sku,
           price: result.price,
           cost: result.cost,
+          previousStock: product.stock,
+          hadCount: product.hasCount,
           stock: result.stock,
           imageUrl: imageUrl,
         );

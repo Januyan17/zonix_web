@@ -72,7 +72,7 @@ class ShopTile extends StatelessWidget {
                 TrialStatusBadge(trial: shop.trial, compact: true),
                 const SizedBox(width: AppDimens.spacing4),
               ],
-              _StatusChip(shop: shop),
+              _StatusChip(shop: shop, deleted: entry.deleted),
               const SizedBox(width: AppDimens.spacing4),
               Icon(
                 Icons.chevron_right_rounded,
@@ -87,14 +87,27 @@ class ShopTile extends StatelessWidget {
 }
 
 class _StatusChip extends StatelessWidget {
-  const _StatusChip({required this.shop});
+  const _StatusChip({required this.shop, required this.deleted});
 
   final Shop? shop;
+  final bool deleted;
 
   @override
   Widget build(BuildContext context) {
     final colorScheme = Theme.of(context).colorScheme;
 
+    if (deleted) {
+      return Chip(
+        avatar: Icon(
+          Icons.delete_outline,
+          size: AppDimens.iconSm,
+          color: colorScheme.error,
+        ),
+        label: const Text('Deleted'),
+        backgroundColor: colorScheme.errorContainer.withValues(alpha: 0.6),
+        labelStyle: TextStyle(color: colorScheme.onErrorContainer),
+      );
+    }
     if (shop == null) {
       return Chip(
         label: const Text('missing'),

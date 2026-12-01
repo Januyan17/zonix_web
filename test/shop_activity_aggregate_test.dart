@@ -242,6 +242,16 @@ void main() {
 
       expect(products.map((p) => p.name).toList(), ['Apple', 'banana']);
     });
+
+    test('keeps older docs with no is_deleted field', () {
+      final products = productsFrom([
+        doc({'name': 'legacy'}),
+        doc({'name': 'live', 'is_deleted': false}),
+        doc({'name': 'gone', 'is_deleted': true}),
+      ]);
+
+      expect(products.map((p) => p.name).toList(), ['legacy', 'live']);
+    });
   });
 
   group('activityQueryBounds', () {
