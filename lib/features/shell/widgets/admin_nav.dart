@@ -9,6 +9,7 @@ import 'package:zonixweb/features/contact_zonix/services/contact_request_service
 import 'package:zonixweb/features/history_requests/services/history_request_service.dart';
 import 'package:zonixweb/features/shell/models/admin_page.dart';
 import 'package:zonixweb/features/shell/widgets/admin_nav_item.dart';
+import 'package:zonixweb/features/support/services/support_service.dart';
 
 class AdminSideNav extends StatelessWidget {
   const AdminSideNav({
@@ -242,6 +243,17 @@ class AdminNavContent extends StatelessWidget {
           extended: extended,
           badgeLabel: _countLabel(newContactRequestCount()),
           onTap: () => onNavigate(AdminPage.contactZonix),
+        ),
+      ),
+      ListenableBuilder(
+        listenable: supportInboxFeed,
+        builder: (context, _) => AdminNavItem(
+          icon: Icons.forum_rounded,
+          label: 'Support',
+          selected: current == AdminPage.support,
+          extended: extended,
+          badgeLabel: _countLabel(supportUnreadTotal()),
+          onTap: () => onNavigate(AdminPage.support),
         ),
       ),
       AdminNavItem(
