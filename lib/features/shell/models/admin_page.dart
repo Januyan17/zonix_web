@@ -10,6 +10,7 @@ enum AdminPage {
   appVersion,
   trialSettings,
   contactZonix,
+  support,
   deviceLogins,
   historyRequests,
 }
