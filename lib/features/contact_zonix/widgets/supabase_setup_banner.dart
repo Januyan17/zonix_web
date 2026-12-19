@@ -2,6 +2,8 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import 'package:zonixweb/core/config/app_environment.dart';
+import 'package:zonixweb/core/services/supabase_access_token.dart';
 import 'package:zonixweb/core/theme/app_dimens.dart';
 import 'package:zonixweb/core/utils/snackbar.dart';
 
@@ -35,7 +37,8 @@ class SupabaseSetupBanner extends StatelessWidget {
               children: [
                 Text(
                   'Supabase does not recognise this admin. Check Third-Party '
-                  'Auth (Firebase, project zonix-93c4a), the '
+                  'Auth (Firebase, project '
+                  '${AppEnvironment.current.firebaseOptions.projectId}), the '
                   'role:authenticated claim, and that your uid is in '
                   'public.platform_admins.',
                   style: TextStyle(color: fg, fontWeight: FontWeight.w600),
@@ -68,7 +71,10 @@ class SupabaseSetupBanner extends StatelessWidget {
                     ),
                     if (onRetry != null)
                       TextButton(
-                        onPressed: onRetry,
+                        onPressed: () async {
+                          await SupabaseAccessToken.refresh();
+                          onRetry!();
+                        },
                         child: const Text('Check again'),
                       ),
                   ],
