@@ -6,14 +6,14 @@ import 'package:flutter/material.dart';
 import 'package:flutter_dotenv/flutter_dotenv.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:zonixweb/app/zonix_admin_app.dart';
+import 'package:zonixweb/core/config/app_environment.dart';
 import 'package:zonixweb/core/config/supabase_options.dart';
 import 'package:zonixweb/core/services/supabase_access_token.dart';
-import 'package:zonixweb/firebase_options.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await dotenv.load();
-  await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
+  await Firebase.initializeApp(options: AppEnvironment.current.firebaseOptions);
   await _activateAppCheck();
 
   FirebaseFirestore.instance.settings = const Settings(
@@ -43,13 +43,17 @@ Future<void> _activateAppCheck() async {
     await appCheck.activate(
       providerAndroid: useDebug
           ? AndroidDebugProvider(
-              debugToken: _appCheckDebugToken.isEmpty ? null : _appCheckDebugToken,
+              debugToken: _appCheckDebugToken.isEmpty
+                  ? null
+                  : _appCheckDebugToken,
             )
           : const AndroidPlayIntegrityProvider(),
     );
     await appCheck.setTokenAutoRefreshEnabled(true);
     debugPrint(
-      useDebug ? '[AppCheck] activated (debug provider)' : '[AppCheck] activated (play integrity)',
+      useDebug
+          ? '[AppCheck] activated (debug provider)'
+          : '[AppCheck] activated (play integrity)',
     );
   } catch (e, st) {
     debugPrint('[AppCheck] activation failed: $e\n$st');

@@ -1,0 +1,48 @@
+{
+  "project_info": {
+    "project_number": "725216986099",
+    "project_id": "zonix-pos-dev",
+    "storage_bucket": "zonix-pos-dev.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:725216986099:android:fff1ad0e911fd049aa4886",
+        "android_client_info": {
+          "package_name": "com.example.zonixweb.dev"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyDTuPbQ46KLS9F1etb1MySBqKoWDdrhTHg"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    },
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:725216986099:android:ee48f720258cfe6baa4886",
+        "android_client_info": {
+          "package_name": "com.zonix.pos.dev"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyDTuPbQ46KLS9F1etb1MySBqKoWDdrhTHg"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
