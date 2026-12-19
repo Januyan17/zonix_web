@@ -40,6 +40,12 @@ class SupabaseAccessToken {
     } catch (_) {}
   }
 
+  static Future<void> refresh() async {
+    final user = FirebaseAuth.instance.currentUser;
+    if (user == null) return;
+    await refreshAfterSignIn(user);
+  }
+
   static bool _hasRole(IdTokenResult result) =>
       result.claims?['role'] == 'authenticated';
 }
