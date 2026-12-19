@@ -589,6 +589,22 @@ class ShopService {
     await batch.commit();
   }
 
+  Future<void> setUserMaxActiveDevices({
+    required String slug,
+    required String uid,
+    required int maxActiveDevices,
+  }) async {
+    await _firestore
+        .collection('shops')
+        .doc(slug)
+        .collection('users')
+        .doc(uid)
+        .update({
+          'max_active_devices': maxActiveDevices,
+          'updated_at': DateTime.now().toUtc().toIso8601String(),
+        });
+  }
+
   /// Removes a shop member's Firestore record, immediately cutting off
   /// their shop access (isMember/isOwner check this doc). Their Firebase
   /// Auth account itself can't be deleted from the client SDK for anyone
@@ -649,6 +665,7 @@ class ShopService {
       createdAt: oldUser.createdAt,
       updatedAt: nowIso,
       isDeleted: false,
+      maxActiveDevices: oldUser.maxActiveDevices,
     );
 
     final shopRef = _firestore.collection('shops').doc(slug);
