@@ -14,6 +14,8 @@ class UserGroup extends StatelessWidget {
     required this.onViewDevices,
     this.onRoleChanged,
     this.onEnabledChanged,
+    this.deviceLimitOf,
+    this.onEditDeviceLimit,
   });
 
   final String label;
@@ -24,6 +26,8 @@ class UserGroup extends StatelessWidget {
   final ValueChanged<ShopUser> onViewDevices;
   final void Function(ShopUser user, String role)? onRoleChanged;
   final void Function(ShopUser user, bool isEnabled)? onEnabledChanged;
+  final int Function(ShopUser user)? deviceLimitOf;
+  final ValueChanged<ShopUser>? onEditDeviceLimit;
 
   @override
   Widget build(BuildContext context) {
@@ -64,6 +68,10 @@ class UserGroup extends StatelessWidget {
               onEnabledChanged: onEnabledChanged == null
                   ? null
                   : (enabled) => onEnabledChanged!(u, enabled),
+              deviceLimit: deviceLimitOf?.call(u),
+              onEditDeviceLimit: onEditDeviceLimit == null
+                  ? null
+                  : () => onEditDeviceLimit!(u),
             ),
             const SizedBox(height: 8),
           ],

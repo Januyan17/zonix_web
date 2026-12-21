@@ -17,7 +17,6 @@ class ShopSummaryCard extends StatelessWidget {
     required this.productCount,
     required this.onEditStaffLimit,
     required this.onEditProductLimit,
-    required this.onEditMaxActiveDevices,
     required this.onToggleActive,
     required this.onToggleStaffDelete,
   });
@@ -27,7 +26,6 @@ class ShopSummaryCard extends StatelessWidget {
   final int productCount;
   final VoidCallback onEditStaffLimit;
   final VoidCallback onEditProductLimit;
-  final VoidCallback onEditMaxActiveDevices;
 
   /// Null while a toggle is being saved, which disables the switch.
   final ValueChanged<bool>? onToggleActive;
@@ -99,24 +97,6 @@ class ShopSummaryCard extends StatelessWidget {
               limit: shop.productLimit,
               used: productCount,
               onEdit: onEditProductLimit,
-            ),
-            _gap,
-            _divider,
-            _gap,
-            SettingValueRow(
-              icon: Icons.devices_outlined,
-              label: 'Max devices — Staff',
-              value: '${shop.maxActiveDevicesStaff} per user',
-              onEdit: onEditMaxActiveDevices,
-            ),
-            _gap,
-            _divider,
-            _gap,
-            SettingValueRow(
-              icon: Icons.admin_panel_settings_outlined,
-              label: 'Max devices — Owner/Admin',
-              value: '${shop.maxActiveDevicesOwner} per user',
-              onEdit: onEditMaxActiveDevices,
             ),
             _gap,
             _divider,

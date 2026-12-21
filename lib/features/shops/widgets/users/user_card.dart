@@ -14,6 +14,8 @@ class UserCard extends StatelessWidget {
     required this.onViewDevices,
     this.onRoleChanged,
     this.onEnabledChanged,
+    this.deviceLimit,
+    this.onEditDeviceLimit,
   });
 
   final ShopUser user;
@@ -27,6 +29,9 @@ class UserCard extends StatelessWidget {
 
   /// Quick sign-in enable/disable from the card itself.
   final ValueChanged<bool>? onEnabledChanged;
+
+  final int? deviceLimit;
+  final VoidCallback? onEditDeviceLimit;
 
   @override
   Widget build(BuildContext context) {
@@ -100,6 +105,10 @@ class UserCard extends StatelessWidget {
     final actionsRow = Row(
       mainAxisSize: MainAxisSize.min,
       children: [
+        if (deviceLimit != null) ...[
+          _DeviceLimitPill(limit: deviceLimit!, onTap: onEditDeviceLimit),
+          const SizedBox(width: 6),
+        ],
         _RolePill(role: user.role, isOwner: isOwner, onChanged: onRoleChanged),
         const SizedBox(width: 6),
         Tooltip(
@@ -129,6 +138,8 @@ class UserCard extends StatelessWidget {
                 onReissueLogin();
               case 'devices':
                 onViewDevices();
+              case 'device_limit':
+                onEditDeviceLimit?.call();
               case 'delete':
                 onDelete();
             }
@@ -163,6 +174,16 @@ class UserCard extends StatelessWidget {
                   color: menuColors.onSurface,
                 ),
               ),
+              if (onEditDeviceLimit != null)
+                PopupMenuItem(
+                  value: 'device_limit',
+                  height: 40,
+                  child: MenuRow(
+                    icon: Icons.phonelink_lock_outlined,
+                    label: 'Device limit',
+                    color: menuColors.onSurface,
+                  ),
+                ),
               const PopupMenuDivider(height: 8),
               PopupMenuItem(
                 value: 'delete',
@@ -201,6 +222,50 @@ class UserCard extends StatelessWidget {
               ],
             );
           },
+        ),
+      ),
+    );
+  }
+}
+
+class _DeviceLimitPill extends StatelessWidget {
+  const _DeviceLimitPill({required this.limit, required this.onTap});
+
+  final int limit;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final colorScheme = Theme.of(context).colorScheme;
+    final fg = colorScheme.onSurfaceVariant;
+    return Tooltip(
+      message: onTap == null
+          ? 'Can sign in on $limit ${limit == 1 ? 'device' : 'devices'}'
+          : 'Change device limit',
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(20),
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+          decoration: BoxDecoration(
+            color: colorScheme.surfaceContainerHighest,
+            borderRadius: BorderRadius.circular(20),
+          ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(Icons.smartphone_outlined, size: 15, color: fg),
+              const SizedBox(width: 4),
+              Text(
+                '$limit',
+                style: TextStyle(color: fg, fontWeight: FontWeight.w600),
+              ),
+              if (onTap != null) ...[
+                const SizedBox(width: 2),
+                Icon(Icons.edit_outlined, size: 13, color: fg),
+              ],
+            ],
+          ),
         ),
       ),
     );

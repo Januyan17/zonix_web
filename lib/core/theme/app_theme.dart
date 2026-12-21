@@ -112,7 +112,13 @@ class AppTheme {
           borderRadius: BorderRadius.circular(AppDimens.spacing8),
         ),
         side: BorderSide.none,
+        backgroundColor: ZonixColors.navyContainer,
+        selectedColor: ZonixColors.cyan,
+        checkmarkColor: ZonixColors.navy,
+        // The color must be set: chips don't fall back to a readable one
+        // when the theme supplies a label style without it.
         labelStyle: const TextStyle(
+          color: ZonixColors.navy,
           fontWeight: FontWeight.w600,
           fontSize: AppDimens.fontLabel,
         ),

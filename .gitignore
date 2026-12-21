@@ -48,3 +48,9 @@ app.*.map.json
 /android/app/debug
 /android/app/profile
 /android/app/release
+
+.env.dev
+.env.qa
+
+# Builds made by scripts/zonix_web.sh
+/dist/
