@@ -35,6 +35,8 @@ migrate_working_dir/
 
 # Environment variables
 .env
+# envied output embeds the .env values — generate locally, never commit
+*.g.dart
 
 # Symbolication related
 app.*.symbols
