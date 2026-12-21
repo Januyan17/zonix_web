@@ -8,7 +8,7 @@ the mobile app's update gate, device logins, and history requests.
 ```sh
 cp .env.example .env    # then fill in the Supabase values
 flutter pub get
-dart run build_runner build --delete-conflicting-outputs
+dart run build_runner build
 flutter run -d chrome
 ```
 
