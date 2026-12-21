@@ -8,6 +8,7 @@ class ShopUser {
   final String createdAt;
   final String updatedAt;
   final bool isDeleted;
+  final int? maxActiveDevices;
 
   const ShopUser({
     required this.id,
@@ -19,6 +20,7 @@ class ShopUser {
     required this.createdAt,
     required this.updatedAt,
     required this.isDeleted,
+    this.maxActiveDevices,
   });
 
   factory ShopUser.fromMap(Map<String, dynamic> map) {
@@ -32,6 +34,7 @@ class ShopUser {
       createdAt: map['created_at'] as String,
       updatedAt: map['updated_at'] as String,
       isDeleted: map['is_deleted'] as bool,
+      maxActiveDevices: (map['max_active_devices'] as num?)?.toInt(),
     );
   }
 
@@ -46,6 +49,7 @@ class ShopUser {
       'created_at': createdAt,
       'updated_at': updatedAt,
       'is_deleted': isDeleted,
+      if (maxActiveDevices != null) 'max_active_devices': maxActiveDevices,
     };
   }
 }

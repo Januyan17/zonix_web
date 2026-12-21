@@ -6,6 +6,7 @@ import 'package:zonixweb/core/widgets/zonix_chrome.dart';
 import 'package:zonixweb/features/shops/models/shop.dart';
 import 'package:zonixweb/features/shops/models/shop_trial.dart';
 import 'package:zonixweb/features/shops/models/shop_user.dart';
+import 'package:zonixweb/features/shops/models/user_device_limit.dart';
 
 export 'package:zonixweb/core/widgets/zonix_chrome.dart';
 
@@ -160,6 +161,13 @@ class ShopPulseStrip extends StatelessWidget {
       ShopTrialState.ended => ('Ended', 'App locked', const Color(0xFFDC2626)),
     };
 
+    final deviceSlots = liveUsers.fold<int>(
+      0,
+      (total, u) =>
+          total +
+          UserDeviceLimit.limitOf(u, ownerDefault: shop.maxActiveDevicesOwner),
+    );
+
     final tiles = <Widget>[
       _PulseTile(
         icon: Icons.bolt_rounded,
@@ -205,10 +213,9 @@ class ShopPulseStrip extends StatelessWidget {
       ),
       _PulseTile(
         icon: Icons.devices_rounded,
-        label: 'Device cap',
-        value: '${shop.maxActiveDevicesStaff}',
-        valueSuffix: ' · ${shop.maxActiveDevicesOwner}',
-        caption: 'Staff · Owner per user',
+        label: 'Devices',
+        value: '$deviceSlots',
+        caption: 'Allowed across all users',
         color: ZonixColors.navy,
       ),
     ];

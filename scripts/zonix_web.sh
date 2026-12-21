@@ -36,6 +36,8 @@ check_env() {
     *) fail "Unknown environment '$1'. Use dev, qa or prod." ;;
   esac
   [ -f .env ] || fail ".env is missing. Restore it from your backup (see .env.example)."
+  # Prod Supabase settings are compiled in from .env, so regenerate them.
+  dart run build_runner build >/dev/null || fail "Code generation failed. Run: dart run build_runner build"
 }
 
 confirm_prod() {
