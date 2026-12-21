@@ -6,6 +6,7 @@ import 'package:zonixweb/core/widgets/dialog_header.dart';
 import 'package:zonixweb/features/shops/models/shop_user.dart';
 import 'package:zonixweb/features/shops/models/user_session.dart';
 import 'package:zonixweb/features/shops/services/shop_service.dart';
+import 'package:zonixweb/features/shops/widgets/users/device_limit_dialog.dart';
 
 /// List of a user's currently-logged-in devices, each with a "Logout"
 /// button. A session doc existing means that device is presently active —
@@ -19,6 +20,7 @@ class ActiveDevicesDialog extends StatefulWidget {
     required this.slug,
     required this.user,
     required this.maxActiveDevices,
+    this.onDeviceLimitChanged,
   });
 
   final ShopService shopService;
@@ -30,6 +32,8 @@ class ActiveDevicesDialog extends StatefulWidget {
   /// settings panel, not this dialog.
   final int maxActiveDevices;
 
+  final VoidCallback? onDeviceLimitChanged;
+
   @override
   State<ActiveDevicesDialog> createState() => _ActiveDevicesDialogState();
 }
@@ -38,11 +42,59 @@ class _ActiveDevicesDialogState extends State<ActiveDevicesDialog> {
   bool _loading = true;
   Object? _error;
   List<UserSession> _sessions = [];
+  late int? _userLimit = widget.user.maxActiveDevices;
+  bool _savingLimit = false;
+
+  bool get _isStaff => widget.user.role != 'owner';
+
+  int get _effectiveLimit {
+    final own = _userLimit;
+    if (own != null && own >= 1) return own;
+    return _isStaff ? 1 : widget.maxActiveDevices;
+  }
 
   @override
   void initState() {
     super.initState();
     _load();
+  }
+
+  Future<void> _changeLimit() async {
+    final picked = await showDialog<int>(
+      context: context,
+      builder: (_) => DeviceLimitDialog(current: _effectiveLimit),
+    );
+    if (picked == null || picked == _effectiveLimit || !mounted) return;
+
+    setState(() => _savingLimit = true);
+    try {
+      await widget.shopService.setUserMaxActiveDevices(
+        slug: widget.slug,
+        uid: widget.user.id,
+        maxActiveDevices: picked,
+      );
+      if (!mounted) return;
+      setState(() => _userLimit = picked);
+      widget.onDeviceLimitChanged?.call();
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            '${widget.user.displayName} can now sign in on $picked '
+            '${picked == 1 ? 'device' : 'devices'} at once',
+          ),
+        ),
+      );
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('Failed to change device limit: ${describeError(e)}'),
+          ),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _savingLimit = false);
+    }
   }
 
   Future<void> _load() async {
@@ -115,13 +167,33 @@ class _ActiveDevicesDialogState extends State<ActiveDevicesDialog> {
                 subtitle: widget.user.displayName,
               ),
               const SizedBox(height: 8),
-              Text(
-                'Device limit: ${widget.maxActiveDevices} '
-                '(${widget.user.role == 'owner' ? 'owner/admin' : 'staff'})',
-                style: TextStyle(
-                  color: colorScheme.onSurfaceVariant,
-                  fontSize: 12,
-                ),
+              Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      'Device limit: $_effectiveLimit '
+                      '(${_isStaff ? 'staff' : 'owner/admin'})',
+                      style: TextStyle(
+                        color: colorScheme.onSurfaceVariant,
+                        fontSize: 12,
+                      ),
+                    ),
+                  ),
+                  TextButton(
+                    onPressed: _savingLimit ? null : _changeLimit,
+                    style: TextButton.styleFrom(
+                      minimumSize: const Size(40, 32),
+                      padding: const EdgeInsets.symmetric(horizontal: 10),
+                    ),
+                    child: _savingLimit
+                        ? const SizedBox(
+                            width: 14,
+                            height: 14,
+                            child: CircularProgressIndicator(strokeWidth: 2),
+                          )
+                        : const Text('Change'),
+                  ),
+                ],
               ),
               const SizedBox(height: 16),
               if (_loading)

@@ -18,6 +18,7 @@ import 'package:zonixweb/features/shops/models/shop_activity.dart';
 import 'package:zonixweb/features/shops/models/shop_insights.dart';
 import 'package:zonixweb/features/shops/models/shop_stats.dart';
 import 'package:zonixweb/features/shops/models/shop_user.dart';
+import 'package:zonixweb/features/shops/models/user_device_limit.dart';
 import 'package:zonixweb/features/shops/services/shop_service.dart';
 import 'package:zonixweb/features/shops/utils/shop_activity_aggregate.dart';
 import 'package:zonixweb/features/shops/utils/shop_date_filter.dart';
@@ -26,7 +27,6 @@ import 'package:zonixweb/features/shops/widgets/products/product_form_dialog.dar
 import 'package:zonixweb/features/shops/widgets/products/products_section.dart';
 import 'package:zonixweb/features/shops/widgets/settings/delete_shop_dialog.dart';
 import 'package:zonixweb/features/shops/widgets/settings/limit_dialog.dart';
-import 'package:zonixweb/features/shops/widgets/settings/max_devices_dialog.dart';
 import 'package:zonixweb/features/shops/widgets/settings/shop_links_section.dart';
 import 'package:zonixweb/features/shops/widgets/settings/trial_section.dart';
 import 'package:zonixweb/features/shops/widgets/shop_summary_card.dart';
@@ -35,6 +35,7 @@ import 'package:zonixweb/features/shops/widgets/transactions/transactions_modal.
 import 'package:zonixweb/features/shops/widgets/users/active_devices_dialog.dart';
 import 'package:zonixweb/features/shops/widgets/users/active_user_counts_row.dart';
 import 'package:zonixweb/features/shops/widgets/users/add_user_dialog.dart';
+import 'package:zonixweb/features/shops/widgets/users/device_limit_dialog.dart';
 import 'package:zonixweb/features/shops/widgets/users/edit_user_dialog.dart';
 import 'package:zonixweb/features/shops/widgets/users/reissue_login_dialog.dart';
 import 'package:zonixweb/features/shops/widgets/users/user_group.dart';
@@ -335,26 +336,6 @@ class _ShopDetailScreenState extends State<ShopDetailScreen> {
       failure: 'Failed to update',
     );
     if (mounted) setState(() => _togglingStaffDelete = false);
-  }
-
-  Future<void> _editMaxActiveDevices() async {
-    final result = await showDialog<MaxDevicesResult>(
-      context: context,
-      builder: (_) => MaxDevicesDialog(
-        currentStaff: _shop!.maxActiveDevicesStaff,
-        currentOwner: _shop!.maxActiveDevicesOwner,
-      ),
-    );
-    if (result == null) return;
-
-    await _saveAndReload(
-      () => _service.setMaxActiveDevices(
-        _slug,
-        staff: result.staff,
-        owner: result.owner,
-      ),
-      failure: 'Failed to update max active devices',
-    );
   }
 
   Future<void> _editStaffLimit() async {
@@ -737,6 +718,37 @@ class _ShopDetailScreenState extends State<ShopDetailScreen> {
     );
   }
 
+  int _deviceLimitOf(ShopUser user) =>
+      UserDeviceLimit.limitOf(user, ownerDefault: _shop!.maxActiveDevicesOwner);
+
+  Future<void> _editDeviceLimit(ShopUser user) async {
+    final current = _deviceLimitOf(user);
+    final picked = await showDialog<int>(
+      context: context,
+      builder: (_) => DeviceLimitDialog(current: current),
+    );
+    if (picked == null || picked == current || !mounted) return;
+
+    await _runBlocking(
+      () => _service.setUserMaxActiveDevices(
+        slug: _slug,
+        uid: user.id,
+        maxActiveDevices: picked,
+      ),
+      failure: 'Failed to change device limit',
+      onSuccess: (_) async {
+        await _load();
+        if (mounted) {
+          showSnackBarMessage(
+            context,
+            '${user.displayName} can now sign in on $picked '
+            '${picked == 1 ? 'device' : 'devices'} at once',
+          );
+        }
+      },
+    );
+  }
+
   void _viewDevices(ShopUser user) {
     showDialog(
       context: context,
@@ -747,6 +759,7 @@ class _ShopDetailScreenState extends State<ShopDetailScreen> {
         maxActiveDevices: user.role == 'owner'
             ? _shop!.maxActiveDevicesOwner
             : _shop!.maxActiveDevicesStaff,
+        onDeviceLimitChanged: _load,
       ),
     );
   }
@@ -858,7 +871,6 @@ class _ShopDetailScreenState extends State<ShopDetailScreen> {
         productCount: productCount,
         onEditStaffLimit: _editStaffLimit,
         onEditProductLimit: _editProductLimit,
-        onEditMaxActiveDevices: _editMaxActiveDevices,
         onToggleActive: _togglingActive ? null : _toggleActive,
         onToggleStaffDelete: _togglingStaffDelete ? null : _toggleStaffDelete,
       ),
@@ -1140,6 +1152,8 @@ class _ShopDetailScreenState extends State<ShopDetailScreen> {
                   onViewDevices: _viewDevices,
                   onRoleChanged: _changeUserRole,
                   onEnabledChanged: _setUserEnabled,
+                  deviceLimitOf: _deviceLimitOf,
+                  onEditDeviceLimit: _editDeviceLimit,
                 ),
                 const SizedBox(height: AppDimens.spacing16),
                 UserGroup(
@@ -1151,6 +1165,8 @@ class _ShopDetailScreenState extends State<ShopDetailScreen> {
                   onViewDevices: _viewDevices,
                   onRoleChanged: _changeUserRole,
                   onEnabledChanged: _setUserEnabled,
+                  deviceLimitOf: _deviceLimitOf,
+                  onEditDeviceLimit: _editDeviceLimit,
                 ),
               ],
             ),
